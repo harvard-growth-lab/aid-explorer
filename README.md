@@ -6,11 +6,11 @@ This package is part of Harvard Growth Lab’s portfolio of software packages, d
 
 # About
 
-- Link: https://aidxp.growthlab-dev.com/ (ECS Express Mode). Previously http://aidxp.cid-labs.com/ on EC2.
+- Link: https://aidxp.growthlab-dev.com/ (ECS Fargate). Previously http://aidxp.cid-labs.com/ on EC2.
 - The person who knows the most about the Aid Explorer code is Michele Coscia.
-- It runs as a container on Amazon ECS Express Mode (see below). The previous EC2 deployment used the ansible role in the archived atlas-playbooks repo (`roles/aidxp`); everything it configured is now handled by the container image or ECS.
+- It runs as a container on Amazon ECS Fargate (see below). The previous EC2 deployment used the ansible role in the archived atlas-playbooks repo (`roles/aidxp`); everything it configured is now handled by the container image or ECS.
 
-# Container / Amazon ECS Express Mode
+# Container / Amazon ECS
 
 The repo builds a single self-contained image (Python 3.14, Django 5.2 LTS, gunicorn). The app was originally written for Python 2.7 / Django 1.4.5 and was upgraded without functional changes; the old ansible/EC2 deploy above targets the Python 2 version and no longer applies. The SQLite database, templates, and static assets are copied into the image. The app only reads the database, so no volume or external DB is needed. Static files under `/media/` are served by WhiteNoise (see `django_files/aid_explorer/wsgi_container.py`).
 
@@ -22,16 +22,24 @@ docker run --rm -p 8000:8000 aid-explorer
 # open http://localhost:8000/
 ```
 
-Settings to use when creating the ECS Express Mode service:
+## Deploying
 
-| Setting | Value |
-| --- | --- |
-| Container port | `8000` |
-| Health check path | `/` |
-| CPU / memory | `0.25 vCPU` / `0.5 GB` is enough |
-| CPU architecture | x86_64 (build with `--platform linux/amd64`) |
-| Environment variables / secrets | none required |
-| Public URL | `https://aidxp.growthlab-dev.com` (custom domain on the Express Mode endpoint; needs an ACM certificate and a DNS record) |
+Runs as an ECS Fargate service (cluster `aid-explorer`) behind the shared `growth-lab-prod` Application Load Balancer, routed by host header `aidxp.growthlab-dev.com`. Everything is defined in [deploy/ecs-service.yaml](deploy/ecs-service.yaml) (CloudFormation): task definition, service, target group, listener rule, task security group, log group, and the Route 53 record. Container port `8000`, health check `/`, 0.25 vCPU / 0.5 GB, x86_64.
+
+```bash
+aws login --profile <admin-profile> && export AWS_PROFILE=<admin-profile> AWS_REGION=us-east-1
+REPO_URI=175502771271.dkr.ecr.us-east-1.amazonaws.com/growth_lab/aid_explorer
+TAG=$(git rev-parse --short HEAD)   # commit first
+
+aws ecr get-login-password | docker login --username AWS --password-stdin ${REPO_URI%%/*}
+docker buildx build --platform linux/amd64 -t $REPO_URI:$TAG --push .
+
+aws cloudformation deploy --stack-name aid-explorer \
+  --template-file deploy/ecs-service.yaml \
+  --parameter-overrides ImageTag=$TAG
+```
+
+Later deploys repeat the same three steps with the new commit; the circuit breaker rolls back if new tasks fail health checks.
 
 Share links and API examples in the app are hard-coded to `https://aidxp.growthlab-dev.com` (`html/about_data.html`, `html/debug/about_data.html`, `media/aidxp/js/profile.js`, `media/aidxp/js_debug/profile.js`). Update them if the domain changes. `ALLOWED_HOSTS` stays `['*']` because load balancer health checks use the task IP as the host.
 
