@@ -1,6 +1,7 @@
 .git
 .gitignore
 **/*.pyc
+**/__pycache__
 **/*.save
 **/*~
 **/.DS_Store

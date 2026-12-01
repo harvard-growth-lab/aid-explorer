@@ -9,5 +9,5 @@ application = WhiteNoise(
     django_application,
     root=settings.PREFIX + '/media',
     prefix='media/',
-    max_age=86400,
+    max_age=900,  # matches the old nginx "expires 15m" for /media/
 )
