@@ -29,7 +29,10 @@
 #)
 
 DEBUG = False
-TEMPLATE_DEBUG = DEBUG
+
+# Django 1.4.5 defaulted to ['*']; kept so any Host header is accepted as before
+# (load balancer health checks use the task IP as the host).
+ALLOWED_HOSTS = ['*']
 
 ADMINS = (
      ('Michele Coscia', 'michele_coscia@hks.harvard.edu'),
@@ -52,10 +55,6 @@ SITE_ID = 1
 # If you set this to False, Django will make some optimizations so as not
 # to load the internationalization machinery.
 USE_I18N = True
-
-# If you set this to False, Django will not format dates, numbers and
-# calendars according to the current locale.
-USE_L10N = True
 
 # If you set this to False, Django will not use timezone-aware datetimes.
 USE_TZ = True
@@ -87,14 +86,7 @@ STATICFILES_FINDERS = (
 #    'django.contrib.staticfiles.finders.DefaultStorageFinder',
 )
 
-# List of callables that know how to import templates from various sources.
-TEMPLATE_LOADERS = (
-    'django.template.loaders.filesystem.Loader',
-    'django.template.loaders.app_directories.Loader',
-#     'django.template.loaders.eggs.Loader',
-)
-
-MIDDLEWARE_CLASSES = (
+MIDDLEWARE = (
   'django.middleware.cache.UpdateCacheMiddleware',
   'django.middleware.common.CommonMiddleware',
   'django.contrib.sessions.middleware.SessionMiddleware',
@@ -152,7 +144,26 @@ CACHES = {
     },
 }
 
+DEFAULT_AUTO_FIELD = 'django.db.models.AutoField'
+
+TEMPLATE_DIRS = ()
+
 try:
-  from settings_local import *
+  from .settings_local import *
 except ImportError:
   pass
+
+# Built after settings_local so TEMPLATE_DIRS can be overridden there.
+TEMPLATES = [
+    {
+        'BACKEND': 'django.template.backends.django.DjangoTemplates',
+        'DIRS': list(TEMPLATE_DIRS),
+        'OPTIONS': {
+            'debug': DEBUG,
+            'loaders': [
+                'django.template.loaders.filesystem.Loader',
+                'django.template.loaders.app_directories.Loader',
+            ],
+        },
+    },
+]

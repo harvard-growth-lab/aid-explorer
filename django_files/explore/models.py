@@ -20,20 +20,20 @@ class Entity(models.Model):
    edge_relations = models.ManyToManyField('self', through = 'Edge', symmetrical = False, related_name = "edge")
 
 class Bipartite(models.Model):
-   entity_src = models.ForeignKey(Entity, related_name = "bipartite_entity_src")
-   entity_trg = models.ForeignKey(Entity, related_name = "bipartite_entity_trg")
+   entity_src = models.ForeignKey(Entity, related_name = "bipartite_entity_src", on_delete = models.CASCADE)
+   entity_trg = models.ForeignKey(Entity, related_name = "bipartite_entity_trg", on_delete = models.CASCADE)
    hits = models.IntegerField()
    rca = models.FloatField()
    alpha = models.FloatField()
    beta = models.FloatField()
 
 class Edge(models.Model):
-   entity_src = models.ForeignKey(Entity, related_name = "edge_entity_src")
-   entity_trg = models.ForeignKey(Entity, related_name = "edge_entity_trg")
+   entity_src = models.ForeignKey(Entity, related_name = "edge_entity_src", on_delete = models.CASCADE)
+   entity_trg = models.ForeignKey(Entity, related_name = "edge_entity_trg", on_delete = models.CASCADE)
    weight = models.FloatField()
    type = models.IntegerField()
 
 class Ranking(models.Model):
-   entity = models.ForeignKey(Entity)
+   entity = models.ForeignKey(Entity, on_delete = models.CASCADE)
    consistency_value = models.FloatField()
    rank = models.IntegerField()

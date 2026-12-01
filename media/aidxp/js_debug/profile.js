@@ -160,10 +160,10 @@ function draw(plotclass, plotid) {
  });
 
  if(plotclass == "bipartite") {
-  $("div#question-text").html("How does " + pagename + " relate to <select id='target-entity'></select> ? <button class='alignright' onclick='toggleShareDiv();'>Share</button><span id='sharelink' onclick='selectText(\"sharelink\")'>http://aidxp.atlas.cid.harvard.edu/explore/static/profile/" + pageid + "/bipartite/" + plotid + "/</span>");
+  $("div#question-text").html("How does " + pagename + " relate to <select id='target-entity'></select> ? <button class='alignright' onclick='toggleShareDiv();'>Share</button><span id='sharelink' onclick='selectText(\"sharelink\")'>https://aidxp.growthlab-dev.com/explore/static/profile/" + pageid + "/bipartite/" + plotid + "/</span>");
   getList(othertype);
  } else {
-  $("div#question-text").html("How does " + pagename + " relate to all " + plotid + "? <button class='alignright' onclick='toggleShareDiv();'>Share</button><span id='sharelink' onclick='selectText(\"sharelink\")'>http://aidxp.atlas.cid.harvard.edu/explore/static/profile/" + pageid + "/consistency/" + plotid + "/</span>");
+  $("div#question-text").html("How does " + pagename + " relate to all " + plotid + "? <button class='alignright' onclick='toggleShareDiv();'>Share</button><span id='sharelink' onclick='selectText(\"sharelink\")'>https://aidxp.growthlab-dev.com/explore/static/profile/" + pageid + "/consistency/" + plotid + "/</span>");
  }
 }
 
@@ -219,7 +219,7 @@ function toggleRankType(caller, type) {
     $(".here").removeClass("here");
     caller.addClass("here");
 
-    $("div#question-text").html("What are the " + type + " most related to " + pagename + "? <button class='alignright' onclick='toggleShareDiv();'>Share</button><span id='sharelink' onclick='selectText(\"sharelink\")'>http://aidxp.atlas.cid.harvard.edu/explore/static/profile/" + pageid + "/bipartite_rank/" + plotid + "/</span>");
+    $("div#question-text").html("What are the " + type + " most related to " + pagename + "? <button class='alignright' onclick='toggleShareDiv();'>Share</button><span id='sharelink' onclick='selectText(\"sharelink\")'>https://aidxp.growthlab-dev.com/explore/static/profile/" + pageid + "/bipartite_rank/" + plotid + "/</span>");
     $("div#profile-legend").html("<h3>Interpretation</h3><div>" + data.interpretation + "<br /><br />Need help with the terminology? Check out the <a href='/about/glossary/'>Glossary!</a></div>");
 
     $("div#plot").html("<br />");

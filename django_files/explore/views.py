@@ -1,8 +1,9 @@
-from django.shortcuts import render_to_response, redirect
+from django.shortcuts import redirect
+from aid_explorer.shortcuts import render_to_response
 from django.http import HttpResponse, Http404, HttpResponsePermanentRedirect, HttpResponseRedirect
 from django.views.decorators.csrf import csrf_exempt
 from django.template import RequestContext
-from django.core.urlresolvers import resolve
+from django.urls import resolve
 from django.conf import settings
 import json, math, random, pickle
 from explore.models import *
@@ -264,7 +265,7 @@ def get_data_bipartite(entity_id, target_id):
          response_data["interpretation"] += u"However, the aid community is not <span class=\"glossaryterm\" title=\"Alignment (&alpha;): Two Entities are said to be Positively Aligned if their Relevance correlates. For example, Amnesty International is aligned with Human Rights if all organizations that are Relevant to Amnesty International are also Relevant to Human Rights. If the opposite holds, then the two Entities are said to be Negatively Aligned. Formally, the Alignment &alpha; is the exponent of the regression of a Alignment Plot.\">aligning</span> accordingly, as the \u03B1 is greater than 0. This is what we call a \"Mismatch\": most points lie in the upper-right or lower-left quadrant.<br />"
       else:
          response_data["interpretation"] += u"And the aid community is <span class=\"glossaryterm\" title=\"Alignment (&alpha;): Two Entities are said to be Positively Aligned if their Relevance correlates. For example, Amnesty International is aligned with Human Rights if all organizations that are Relevant to Amnesty International are also Relevant to Human Rights. If the opposite holds, then the two Entities are said to be Negatively Aligned. Formally, the Alignment &alpha; is the exponent of the regression of a Alignment Plot.\">aligning</span> accordingly, as the \u03B1 is lower than 0. This is what we call a \"Negative Match\": most poinst lie in the correct quadrants.<br />"
-   return HttpResponse(json.dumps(response_data), mimetype="application/json")
+   return HttpResponse(json.dumps(response_data), content_type="application/json")
 
 def get_data_list(entity_id, list_type):
    if list_type == "Organizations":
@@ -280,7 +281,7 @@ def get_data_list(entity_id, list_type):
       record["id"] = entity.entity_trg.id
       record["name"] = entity.entity_trg.name.title()
       response_data.append(record)
-   return HttpResponse(json.dumps(response_data), mimetype="application/json")
+   return HttpResponse(json.dumps(response_data), content_type="application/json")
 
 def get_data_network(network_id, entity_type):
    response_data = {}
@@ -329,7 +330,7 @@ def get_data_network(network_id, entity_type):
       record["target"] = nodemap[edge.entity_trg.id]
       record["weight"] = edge.weight
       response_data["links"].append(record)
-   return HttpResponse(json.dumps(response_data), mimetype="application/json")
+   return HttpResponse(json.dumps(response_data), content_type="application/json")
 
 def get_data_relations(entity_id, type_filter):
    if type_filter == "all":
@@ -349,7 +350,7 @@ def get_data_relations(entity_id, type_filter):
       record["name"] = relation.entity_trg.name
       record["rca"] = relation.rca
       response_data.append(record)
-   return HttpResponse(json.dumps(response_data), mimetype="application/json")
+   return HttpResponse(json.dumps(response_data), content_type="application/json")
 
 def get_data_bipartite_rank(entity_id, type_filter):
    if type_filter == "Organizations":
@@ -372,7 +373,7 @@ def get_data_bipartite_rank(entity_id, type_filter):
       if first == "":
          first = record["name"]
    response_data["interpretation"] = "This page shows the %s more related to %s.<br />The R value measures the relevance of the %s.<br />%s with R greater than 1, such as %s, are said to be relevant for %s.<br />%s with R lower than 1, such as %s, are said to be not relevant to %s." % (type_filter, entity_name, type_filter, type_filter, first, entity_name, type_filter, record["name"], entity_name)
-   return HttpResponse(json.dumps(response_data), mimetype="application/json")
+   return HttpResponse(json.dumps(response_data), content_type="application/json")
 
 def get_data_consistency(entity_id, type_filter):
    response_data = {}
@@ -395,7 +396,7 @@ def get_data_consistency(entity_id, type_filter):
       record["size"] = point.hits
       response_data["points"].append(record)
    response_data["interpretation"] = "This page shows the <span class=\"glossaryterm\" title=\"Consistency Plot: Given an Entity, a Consistency Plot is a scatter gram of the Relevance against the Alignment. Each Entity has two Consistency Plots. For example, Doctors Without Borders has an Issue Consistency Plot and a Country Consistency Plot. In the Issue Consistency Plot, each data point is an issue and its coordinates in the scatter gram are obtained by checking its Relevance and its Alignment to Doctor Without Borders.\">consistency plot</span> of %s.<br />In the upper-left and lower-right quadrants we have the %s well <span class=\"glossaryterm\" title=\"Alignment (&alpha;): Two Entities are said to be Positively Aligned if their Relevance correlates. For example, Amnesty International is aligned with Human Rights if all organizations that are Relevant to Amnesty International are also Relevant to Human Rights. If the opposite holds, then the two Entities are said to be Negatively Aligned. Formally, the Alignment &alpha; is the exponent of the regression of a Alignment Plot.\">aligned</span> to %s.<br />In the lower-left and top-right quadrants we have the %s that are not <span class=\"glossaryterm\" title=\"Alignment (&alpha;): Two Entities are said to be Positively Aligned if their Relevance correlates. For example, Amnesty International is aligned with Human Rights if all organizations that are Relevant to Amnesty International are also Relevant to Human Rights. If the opposite holds, then the two Entities are said to be Negatively Aligned. Formally, the Alignment &alpha; is the exponent of the regression of a Alignment Plot.\">aligned</span> for %s.<br />" % (point.entity_src.name.title(), type_filter, point.entity_src.name.title(), type_filter, point.entity_src.name.title())
-   return HttpResponse(json.dumps(response_data), mimetype="application/json")
+   return HttpResponse(json.dumps(response_data), content_type="application/json")
 
 
 def about(request, about_type):
@@ -498,5 +499,5 @@ def question(request):
    elif question_id == 303:
       response_data["aText"] = "What Issue is served more consistently by the Aid Organizations?"
       response_data["hrefText"] = "ranking/3/"
-   return HttpResponse(json.dumps(response_data), mimetype="application/json")
+   return HttpResponse(json.dumps(response_data), content_type="application/json")
 """

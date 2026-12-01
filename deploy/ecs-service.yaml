@@ -1,0 +1,183 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Aid Explorer - ECS Fargate service behind the shared growth-lab-prod ALB at aidxp.growthlab-dev.com
+
+Parameters:
+  ImageTag:
+    Type: String
+    Description: Tag of the image in the growth_lab/aid_explorer ECR repository (git short SHA)
+  ClusterName:
+    Type: String
+    Default: aid-explorer
+  HostName:
+    Type: String
+    Default: aidxp.growthlab-dev.com
+  ListenerRulePriority:
+    Type: Number
+    Default: 3
+    Description: Must be unused on the growth-lab-prod HTTPS listener (repec uses 1 and 2)
+  # Existing shared infrastructure (default VPC, growth-lab-prod ALB, growthlab-dev.com zone)
+  VpcId:
+    Type: AWS::EC2::VPC::Id
+    Default: vpc-470a8d22
+  Subnets:
+    Type: List<AWS::EC2::Subnet::Id>
+    Default: subnet-3ced8006,subnet-8840a7a3,subnet-7011d629,subnet-efc16598
+  HttpsListenerArn:
+    Type: String
+    Default: arn:aws:elasticloadbalancing:us-east-1:175502771271:listener/app/growth-lab-prod/f6664241a264281c/75f78b4e98ac15df
+  LoadBalancerSecurityGroupId:
+    Type: AWS::EC2::SecurityGroup::Id
+    Default: sg-00057ca4c2bcf0fe2
+  LoadBalancerDnsName:
+    Type: String
+    Default: growth-lab-prod-1756040700.us-east-1.elb.amazonaws.com
+  LoadBalancerHostedZoneId:
+    Type: String
+    Default: Z35SXDOTRQ7X7K
+  DnsHostedZoneId:
+    Type: AWS::Route53::HostedZone::Id
+    Default: Z026498821BVENBKS5JZL
+  ExecutionRoleArn:
+    Type: String
+    Default: arn:aws:iam::175502771271:role/service-role/ecsTaskExecutionRole
+
+Resources:
+  LogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /ecs/aid-explorer
+      RetentionInDays: 30
+
+  TaskSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupName: aid-explorer-web
+      GroupDescription: Aid Explorer tasks - port 8000 from the growth-lab-prod ALB only
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 8000
+          ToPort: 8000
+          SourceSecurityGroupId: !Ref LoadBalancerSecurityGroupId
+          Description: growth-lab-prod ALB
+      Tags:
+        - Key: project
+          Value: aid-explorer
+
+  TargetGroup:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      Name: aid-explorer-prod
+      TargetType: ip
+      Protocol: HTTP
+      Port: 8000
+      VpcId: !Ref VpcId
+      HealthCheckPath: /
+      Matcher:
+        HttpCode: '200'
+      HealthCheckIntervalSeconds: 30
+      HealthyThresholdCount: 2
+      UnhealthyThresholdCount: 3
+      TargetGroupAttributes:
+        - Key: deregistration_delay.timeout_seconds
+          Value: '30'
+      Tags:
+        - Key: project
+          Value: aid-explorer
+
+  ListenerRule:
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Properties:
+      ListenerArn: !Ref HttpsListenerArn
+      Priority: !Ref ListenerRulePriority
+      Conditions:
+        - Field: host-header
+          HostHeaderConfig:
+            Values:
+              - !Ref HostName
+      Actions:
+        - Type: forward
+          TargetGroupArn: !Ref TargetGroup
+
+  TaskDefinition:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: aid-explorer
+      Cpu: '256'
+      Memory: '512'
+      NetworkMode: awsvpc
+      RequiresCompatibilities:
+        - FARGATE
+      RuntimePlatform:
+        CpuArchitecture: X86_64
+        OperatingSystemFamily: LINUX
+      ExecutionRoleArn: !Ref ExecutionRoleArn
+      ContainerDefinitions:
+        - Name: aid-explorer
+          Image: !Sub ${AWS::AccountId}.dkr.ecr.${AWS::Region}.amazonaws.com/growth_lab/aid_explorer:${ImageTag}
+          Essential: true
+          PortMappings:
+            - ContainerPort: 8000
+              Protocol: tcp
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref LogGroup
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: ecs
+      Tags:
+        - Key: project
+          Value: aid-explorer
+
+  Service:
+    Type: AWS::ECS::Service
+    DependsOn: ListenerRule
+    Properties:
+      ServiceName: aid-explorer
+      Cluster: !Ref ClusterName
+      TaskDefinition: !Ref TaskDefinition
+      DesiredCount: 1
+      CapacityProviderStrategy:
+        - CapacityProvider: FARGATE
+          Weight: 1
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          Subnets: !Ref Subnets
+          SecurityGroups:
+            - !Ref TaskSecurityGroup
+          # Default VPC subnets have no NAT, so tasks need a public IP to pull from ECR.
+          AssignPublicIp: ENABLED
+      LoadBalancers:
+        - ContainerName: aid-explorer
+          ContainerPort: 8000
+          TargetGroupArn: !Ref TargetGroup
+      HealthCheckGracePeriodSeconds: 30
+      DeploymentConfiguration:
+        MaximumPercent: 200
+        MinimumHealthyPercent: 100
+        DeploymentCircuitBreaker:
+          Enable: true
+          Rollback: true
+      PropagateTags: SERVICE
+      Tags:
+        - Key: project
+          Value: aid-explorer
+
+  DnsRecord:
+    Type: AWS::Route53::RecordSet
+    Properties:
+      HostedZoneId: !Ref DnsHostedZoneId
+      Name: !Ref HostName
+      Type: A
+      AliasTarget:
+        DNSName: !Ref LoadBalancerDnsName
+        HostedZoneId: !Ref LoadBalancerHostedZoneId
+        EvaluateTargetHealth: false
+
+Outputs:
+  Url:
+    Value: !Sub https://${HostName}/
+  ServiceArn:
+    Value: !Ref Service
+  LogGroup:
+    Value: !Ref LogGroup
