@@ -1,0 +1,5 @@
+# Pinned for the Python 2.7 container image (see Dockerfile).
+# MySQL-python from requirements.txt is omitted: the app uses SQLite.
+Django==1.4.5
+gunicorn==19.10.0
+whitenoise==3.3.1
